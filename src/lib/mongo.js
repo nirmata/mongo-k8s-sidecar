@@ -1,5 +1,4 @@
-var Db = require('mongodb').Db;
-var MongoServer = require('mongodb').Server;
+var MongoClient = require('mongodb').MongoClient;
 var async = require('async');
 var config = require('./config');
 
@@ -16,36 +15,43 @@ var getDb = function(host, done) {
     }
   }
 
-  var mongoOptions = {};
   host = host || localhost;
 
+  var mongoOptions = {
+    useNewUrlParser: true,
+    useUnifiedTopology: true
+  };
+
   if (config.mongoSSLEnabled) {
-    mongoOptions = {
-      ssl: config.mongoSSLEnabled,
-      sslAllowInvalidCertificates: config.mongoSSLAllowInvalidCertificates,
-      sslAllowInvalidHostnames: config.mongoSSLAllowInvalidHostnames
-    }
+    mongoOptions.ssl = config.mongoSSLEnabled;
+    mongoOptions.sslAllowInvalidCertificates = config.mongoSSLAllowInvalidCertificates;
+    mongoOptions.sslAllowInvalidHostnames = config.mongoSSLAllowInvalidHostnames;
   }
 
-  var mongoDb = new Db(config.database, new MongoServer(host, config.mongoPort, mongoOptions));
+  if (config.username) {
+    mongoOptions.auth = {
+      user: config.username,
+      password: config.password
+    };
+    mongoOptions.authSource = 'admin';
+  }
 
-  mongoDb.open(function (err, db) {
+  var url = 'mongodb://' + host + ':' + config.mongoPort + '/' + config.database;
+
+  MongoClient.connect(url, mongoOptions, function(err, client) {
     if (err) {
       return done(err);
     }
 
-    if(config.username) {
-        mongoDb.authenticate(config.username, config.password, function(err, result) {
-            if (err) {
-              return done(err);
-            }
+    var db = client.db(config.database);
+    //Db instances no longer own the connection in the v3+ driver; keep the
+    //existing db.close() call sites (worker.js, isInReplSet below) working
+    //by closing the underlying client instead.
+    db.close = function(force, callback) {
+      return client.close(force, callback);
+    };
 
-            return done(null, db);
-        });
-    } else {
-      return done(null, db);
-    }
-
+    return done(null, db);
   });
 };
 
