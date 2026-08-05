@@ -39,5 +39,30 @@
     "mongodb": "^3.7.4",
     "node-kubernetes-client": "^0.2.2",
     "pem": "^1.14.8"
+  },
+  "overrides": {
+    "glob": "13.0.6",
+    "minimatch": "10.2.5",
+    "brace-expansion": "5.0.9",
+    "serialize-javascript": "7.0.7",
+    "diff": "9.0.0",
+    "request": {
+      ".": "2.68.0",
+      "bl": "1.2.3"
+    },
+    "qs": "6.15.3",
+    "hoek": "4.2.1",
+    "hawk": "9.0.1",
+    "form-data": "2.5.6",
+    "tunnel-agent": "0.6.0",
+    "mime": "1.4.1",
+    "tough-cookie": "6.0.2",
+    "minimist": "0.2.4",
+    "braces": "3.0.3",
+    "micromatch": "4.0.8",
+    "nconf": "0.11.4",
+    "picomatch": "4.0.4",
+    "i": "0.3.7",
+    "utile": "0.3.0"
   }
 }
