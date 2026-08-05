@@ -1,7 +1,6 @@
 var mongo = require('./mongo');
 var k8s = require('./k8s');
 var config = require('./config');
-var ip = require('ip');
 var async = require('async');
 var moment = require('moment');
 var dns = require('dns');
@@ -213,12 +212,41 @@ var invalidReplicaSet = function(db, pods, status, done) {
   });
 };
 
+//Replaces the unmaintained 'ip' package, of which toLong() was the only feature used here.
+//Returns null for anything that is not a dotted-quad IPv4 address.
+var ipToLong = function(podIP) {
+  var octets = String(podIP).split('.');
+  if (octets.length !== 4) {
+    return null;
+  }
+
+  var value = 0;
+  for (var i = 0; i < 4; i++) {
+    if (!/^\d{1,3}$/.test(octets[i])) {
+      return null;
+    }
+    var octet = Number(octets[i]);
+    if (octet > 255) {
+      return null;
+    }
+    value = (value * 256) + octet;
+  }
+
+  return value;
+};
+
 var podElection = function(pods) {
   //Because all the pods are going to be running this code independently, we need a way to consistently find the same
   //node to kick things off, the easiest way to do that is convert their ips into longs and find the highest
   pods.sort(function(a,b) {
-    var aIpVal = ip.toLong(a.status.podIP);
-    var bIpVal = ip.toLong(b.status.podIP);
+    var aIpVal = ipToLong(a.status.podIP);
+    var bIpVal = ipToLong(b.status.podIP);
+    //IPv6 addresses have no long form, so fall back to comparing them as strings. Every pod must reach the same
+    //ordering here or more than one of them would consider itself elected.
+    if (aIpVal === null || bIpVal === null) {
+      aIpVal = String(a.status.podIP);
+      bIpVal = String(b.status.podIP);
+    }
     if (aIpVal < bIpVal) return -1;
     if (aIpVal > bIpVal) return 1;
     return 0; //Shouldn't get here... all pods should have different ips
