@@ -1,7 +1,7 @@
 var https = require('https');
 var config = require('./config');
 
-fs = require('fs');
+var fs = require('fs');
 
 var serviceAccountDir = '/var/run/secrets/kubernetes.io/serviceaccount';
 
@@ -33,12 +33,25 @@ var splitServiceAddress = function splitServiceAddress(address) {
   };
 };
 
+//If the API server never responds, the underlying socket has no default timeout, so the
+//work loop calling getMongoPods would hang indefinitely without this.
+var REQUEST_TIMEOUT_MS = 10000;
+
 var listPods = function listPods(done) {
   var service = splitServiceAddress(config.k8sROServiceAddress);
   var namespace = config.namespace || 'default';
+  var callbackCalled = false;
+
+  var callback = function(err, pods) {
+    if (callbackCalled) {
+      return;
+    }
+    callbackCalled = true;
+    done(err, pods);
+  };
 
   var req = https.request({
-    host: service.host,
+    hostname: service.host,
     port: service.port,
     path: '/api/v1/namespaces/' + encodeURIComponent(namespace) + '/pods',
     method: 'GET',
@@ -55,7 +68,7 @@ var listPods = function listPods(done) {
     });
     res.on('end', function() {
       if (res.statusCode < 200 || res.statusCode > 299) {
-        return done(new Error('Listing pods in namespace ' + namespace + ' failed with status ' + res.statusCode + ': ' + body));
+        return callback(new Error('Listing pods in namespace ' + namespace + ' failed with status ' + res.statusCode + ': ' + body));
       }
 
       var parsed;
@@ -63,15 +76,19 @@ var listPods = function listPods(done) {
         parsed = JSON.parse(body);
       }
       catch (err) {
-        return done(new Error('Could not parse the pod list returned by the Kubernetes API: ' + err.message));
+        return callback(new Error('Could not parse the pod list returned by the Kubernetes API: ' + err.message));
       }
 
-      done(null, parsed.items || []);
+      callback(null, parsed.items || []);
     });
   });
 
+  req.setTimeout(REQUEST_TIMEOUT_MS, function() {
+    req.destroy(new Error('Listing pods in namespace ' + namespace + ' timed out after ' + REQUEST_TIMEOUT_MS + 'ms'));
+  });
+
   req.on('error', function(err) {
-    done(err);
+    callback(err);
   });
 
   req.end();
