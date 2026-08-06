@@ -1,12 +1,15 @@
-FROM node:22.23.0-alpine AS builder
+FROM node:22.23.2-alpine AS builder
 
 WORKDIR /opt/cvallance/mongo-k8s-sidecar
 
 COPY package.json package-lock.json ./
 
-RUN npm install --omit=dev
+# 'npm ci' installs strictly from the lockfile and fails if it has drifted from
+# package.json, so the pinned versions that resolve the CVEs cannot be silently
+# floated at build time.
+RUN npm ci --omit=dev
 
-FROM node:22.23.0-alpine
+FROM node:22.23.2-alpine
 
 LABEL maintainer="Charles Vallance <vallance.charles@gmail.com>"
 
