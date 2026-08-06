@@ -41,8 +41,6 @@
     "pem": "^1.14.8"
   },
   "overrides": {
-    "glob": "13.0.6",
-    "minimatch": "10.2.5",
     "brace-expansion": "5.0.9",
     "serialize-javascript": "7.0.7",
     "diff": "9.0.0",
@@ -57,7 +55,11 @@
     "tunnel-agent": "0.6.0",
     "mime": "1.4.1",
     "tough-cookie": "6.0.2",
-    "minimist": "0.2.4",
+    "flatiron": {
+      "optimist": {
+        "minimist": "0.2.4"
+      }
+    },
     "braces": "3.0.3",
     "micromatch": "4.0.8",
     "nconf": "0.11.4",
