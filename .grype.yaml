@@ -1,0 +1,6 @@
+# List of CVEs that need to be ignored during grype scan
+ignore:
+  # CVE-2025-60876: busybox wget request-target injection (Medium).
+  # Alpine has not published a fixed busybox package on any supported branch;
+  # upstream patch is blocked on a wget URL-encoding regression debate.
+  - vulnerability: CVE-2025-60876
